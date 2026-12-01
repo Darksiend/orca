@@ -5,7 +5,7 @@ import {
   type AgentJournalBotItemNoteItem,
   type BotItemNoteBy
 } from '../../shared/bots/bot-item-note'
-import type { BotItemLinkView } from '../../shared/bots/bot-items'
+import { botItemEventId, type BotItemLinkView } from '../../shared/bots/bot-items'
 import { appendOrcaChatCard } from '../runtime/orca-chat-card'
 import type { BotItemsRemote } from './bot-items-ops'
 import type { BotItemEventRecord, BotItemRecord } from './bot-items-schema'
@@ -22,9 +22,10 @@ export function botItemNote(
   by: BotItemNoteBy,
   changes: readonly Change[]
 ): AgentJournalBotItemNoteItem | null {
-  const entries = changes.flatMap(
-    ({ event, item, links }) => botItemNoteEntry(event, item, links) ?? []
-  )
+  const entries = changes.flatMap(({ event, item, links }) => {
+    const entry = botItemNoteEntry(event, item, links)
+    return entry ? { ...entry, eventId: botItemEventId(event.id) } : []
+  })
   return entries.length > 0 ? { kind: 'bot-item-note', noteId, by, entries } : null
 }
 

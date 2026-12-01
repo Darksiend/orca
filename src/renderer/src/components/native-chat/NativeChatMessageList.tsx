@@ -144,7 +144,7 @@ export function NativeChatMessageList({
   const transcriptKey = `${session.agent}:${session.sessionId ?? ''}:${subagentView?.agentId ?? ''}:${session.conversationKey ?? ''}`
   const [expandedTurnIds, toggleExpandedTurn] = useNativeChatExpandedTurns(transcriptKey)
 
-  const { hasMore, loadingEarlier, loadEarlier } = session
+  const { hasMore, loadingEarlier: paging, loadEarlier } = session
   const historyRetention = useNativeChatHistoryRetention({
     ...session,
     isVisible,
@@ -203,10 +203,13 @@ export function NativeChatMessageList({
     deliveryNotices,
     stopping
   })
-  const lifecycleWorking = subagentId === null && session.transcriptLifecycle?.state === 'working'
   const { measureContent, typography } = useNativeChatRowTypography(contentRef)
-  const forkOffer = useNativeChatSideChatForkOffer(latestTurnKey)
-  const transcript = useNativeChatTranscriptSlots({
+  const {
+    slots: allSlots,
+    liveLine,
+    forkPoint
+  } = useNativeChatTranscriptSlots({
+    timedRows,
     typography,
     messages: rows,
     structureMessages,
@@ -219,9 +222,9 @@ export function NativeChatMessageList({
     openedPullRequests: openedPullRequests.byTurn,
     expandedTurnKeys: expandedTurnIds,
     isWorking: working,
-    lifecycleWorking,
+    lifecycleWorking: subagentId === null && session.transcriptLifecycle?.state === 'working',
     subagentHeads: scope.heads,
-    forkOffer,
+    forkOffer: useNativeChatSideChatForkOffer(latestTurnKey),
     line: {
       tailRow,
       thinking: turnStatuses.active?.thinking === true,
@@ -229,8 +232,7 @@ export function NativeChatMessageList({
       activityText: turnActivity?.text
     }
   })
-  const { slots: allSlots, liveLine } = transcript
-  useNativeChatSideChatForkPointReport(transcript.forkPoint)
+  useNativeChatSideChatForkPointReport(forkPoint)
   // A message waiting behind the live turn draws after that turn's live activity, not inside it.
   const { slots, waitingSlots } = useMemo(
     () =>
@@ -286,7 +288,7 @@ export function NativeChatMessageList({
     hasMore: showOlderHistory,
     autoLoad: historyRetention.autoLoadHistory,
     onManualLoad: readerLeavesEnd,
-    loadingEarlier,
+    loadingEarlier: paging,
     loadEarlier
   })
   const rail = useNativeChatMessageRail({
@@ -393,15 +395,13 @@ export function NativeChatMessageList({
             }
           >
             {showOlderHistory ? (
-              <NativeChatOlderHistoryRow
-                olderHistory={olderHistory}
-                loadingEarlier={loadingEarlier}
-              />
+              <NativeChatOlderHistoryRow olderHistory={olderHistory} loadingEarlier={paging} />
             ) : null}
             <div className={nativeChatTranscriptOuterClass(rail.visible, scope.inSheet)}>
               <NativeChatTranscriptColumn ref={measureContent}>
                 {scope.lead}
                 <NativeChatTranscriptItems
+                  navigationRequest={navigationRequest}
                   slots={slots}
                   timedRows={timedRows}
                   loadedMessageIds={loadedMessageIds}
