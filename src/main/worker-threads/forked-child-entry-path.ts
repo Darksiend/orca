@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-lifecycle/app-environment'
+import { isBunCompiledExecutable } from '../../shared/runtime/bun-compiled-executable'
 
 /** Plain-Node entries import this module; the build guard rejects literal Electron requires. */
 export function resolveForkedChildEntryPath(
@@ -41,5 +42,6 @@ export function getForkedChildEntryPath(entryFileName: string): string {
     const app = getAppEnvironment()
     return resolveForkedChildEntryPath(entryFileName, app.getAppPath(), app.isPackaged())
   }
-  return resolveForkedChildEntryPathWithoutApp(entryFileName, process.cwd(), process.resourcesPath)
+  const baseDir = isBunCompiledExecutable() ? dirname(process.execPath) : process.cwd()
+  return resolveForkedChildEntryPathWithoutApp(entryFileName, baseDir, process.resourcesPath)
 }
